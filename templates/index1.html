@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🌡️ Dashboard IoT Realtime</title>
+
+  <!-- FONT & ICON -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+  <script src="https://kit.fontawesome.com/a2d04b1a9c.js" crossorigin="anonymous"></script>
+
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(135deg, #89f7fe, #66a6ff);
+      color: #333;
+      margin: 0;
+      padding: 0;
+    }
+
+    header {
+      text-align: center;
+      padding: 25px;
+      color: #fff;
+      background: rgba(0, 0, 0, 0.3);
+      backdrop-filter: blur(4px);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 2em;
+      font-weight: 600;
+    }
+
+    .dashboard {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 20px;
+      padding: 30px;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 20px;
+      box-shadow: 0 6px 15px rgba(0,0,0,0.1);
+      width: 250px;
+      padding: 25px;
+      text-align: center;
+      transition: 0.3s;
+    }
+
+    .card:hover {
+      transform: scale(1.05);
+    }
+
+    .icon {
+      font-size: 40px;
+      margin-bottom: 10px;
+    }
+
+    .value {
+      font-size: 2em;
+      font-weight: bold;
+    }
+
+    /* === BUTTON STYLING === */
+    .control-panel {
+      text-align: center;
+      margin-top: 10px;
+    }
+
+    .control-panel h2 {
+      color: #fff;
+      margin-bottom: 15px;
+    }
+
+    .btn {
+      padding: 10px 18px;
+      margin: 8px;
+      border: none;
+      border-radius: 25px;
+      font-weight: 600;
+      font-family: 'Poppins', sans-serif;
+      cursor: pointer;
+      transition: 0.3s;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+    }
+
+    .btn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 6px 12px rgba(0,0,0,0.25);
+    }
+
+    .btn.on {
+      background-color: #28a745;
+      color: white;
+    }
+
+    .btn.off {
+      background-color: #dc3545;
+      color: white;
+    }
+
+    table {
+      width: 90%;
+      margin: 20px auto;
+      border-collapse: collapse;
+      background: white;
+      border-radius: 15px;
+      overflow: hidden;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    }
+
+    th, td {
+      padding: 12px 15px;
+      text-align: center;
+    }
+
+    th {
+      background: #66a6ff;
+      color: white;
+    }
+
+    tr:nth-child(even) {
+      background-color: #f3f3f3;
+    }
+
+    tr:hover {
+      background-color: #dff6ff;
+    }
+
+    footer {
+      text-align: center;
+      color: white;
+      padding: 10px;
+      font-size: 0.9em;
+      margin-top: 30px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🌡️ Dashboard Sensor IoT Realtime</h1>
+    <p>ESP32 → MQTT → Flask → Database → Web</p>
+  </header>
+
+  <div class="dashboard">
+    <div class="card">
+      <div class="icon"><i class="fas fa-temperature-high" style="color: #ff7b00;"></i></div>
+      <div class="label">Suhu</div>
+      <div id="suhu" class="value">-- °C</div>
+    </div>
+
+    <div class="card">
+      <div class="icon"><i class="fas fa-tint" style="color: #00bfff;"></i></div>
+      <div class="label">Kelembapan</div>
+      <div id="humidity" class="value">-- %</div>
+    </div>
+
+    <div class="card">
+      <div class="icon"><i class="fas fa-lightbulb" style="color: #ffdf00;"></i></div>
+      <div class="label">Cahaya</div>
+      <div id="lux" class="value">-- Lux</div>
+    </div>
+  </div>
+
+  <!-- ✅ PANEL KONTROL SENSOR (2 tombol aja) -->
+  <div class="control-panel">
+    <h2><i class="fas fa-sliders-h"></i> Kontrol Sensor</h2>
+    <button class="btn on" onclick="control('SENSOR_ON')"><i class="fas fa-play"></i> Nyalakan Sensor</button>
+    <button class="btn off" onclick="control('SENSOR_OFF')"><i class="fas fa-stop"></i> Matikan Sensor</button>
+  </div>
+
+  <table id="data-table">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Suhu (°C)</th>
+        <th>Kelembapan (%)</th>
+        <th>Cahaya (Lux)</th>
+        <th>Waktu</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td colspan="5">Memuat data...</td></tr>
+    </tbody>
+  </table>
+
+  <footer>
+    © 2025 IoT Dashboard by ESP32 & Flask
+  </footer>
+
+  <script>
+    async function loadData() {
+      try {
+        const res = await fetch('/data');
+        const data = await res.json();
+
+        if (!data || data.length === 0) {
+          document.querySelector('#data-table tbody').innerHTML =
+            "<tr><td colspan='5'>Belum ada data 😞</td></tr>";
+          return;
+        }
+
+        const latest = data[0];
+        document.getElementById("suhu").textContent = `${latest.suhu ?? '-'} °C`;
+        document.getElementById("humidity").textContent = `${latest.humidity ?? '-'} %`;
+        document.getElementById("lux").textContent = `${latest.lux ?? '-'} Lux`;
+
+        const rows = data.map(row => `
+          <tr>
+            <td>${row.id}</td>
+            <td>${row.suhu ?? '-'}</td>
+            <td>${row.humidity ?? '-'}</td>
+            <td>${row.lux ?? '-'}</td>
+            <td>${row.timestamp || '-'}</td>
+          </tr>
+        `).join('');
+        document.querySelector('#data-table tbody').innerHTML = rows;
+      } catch (e) {
+        document.querySelector('#data-table tbody').innerHTML =
+          "<tr><td colspan='5'>Gagal memuat data 😭</td></tr>";
+        console.error(e);
+      }
+    }
+
+    async function control(cmd) {
+      try {
+        const res = await fetch(`/control/${cmd}`);
+        const data = await res.json();
+        alert(`✅ Perintah dikirim: ${data.command}`);
+      } catch (err) {
+        alert("⚠️ Gagal mengirim perintah ke server");
+      }
+    }
+
+    loadData();
+    setInterval(loadData, 5000);
+  </script>
+</body>
+</html>
